@@ -8,16 +8,13 @@ use regex::Regex;
 // Submit an issue if you find this out-of-date!
 // And assuming that all vars are distro_ver
 const REGEX_REPLACEMENTS: &[(&str, &str)] = &[
-    // https://endoflife.date/debian
-    (
-        "${DEBIAN_CURRENT}",
-        "(?<distro_ver>bullseye|bookworm|trixie)",
-    ),
+    // https://endoflife.date/debian (including LTS, excluding ELTS)
+    ("${DEBIAN_CURRENT}", "(?<distro_ver>bookworm|trixie)"),
     // https://endoflife.date/ubuntu (excluding ESM)
     ("${UBUNTU_LTS}", "(?<distro_ver>jammy|noble|resolute)"),
-    ("${UBUNTU_NONLTS}", "(?<distro_ver>questing)"),
+    ("${UBUNTU_NONLTS}", "(?<distro_ver>stonking)"),
     // https://endoflife.date/fedora
-    ("${FEDORA_CURRENT}", "(?<distro_ver>42|43)"),
+    ("${FEDORA_CURRENT}", "(?<distro_ver>44|45)"),
     // CentOS is no longer supported -- this regex is replaced to something that could match nothing
     (
         "${CENTOS_CURRENT}",
@@ -26,7 +23,7 @@ const REGEX_REPLACEMENTS: &[(&str, &str)] = &[
     // https://endoflife.date/rhel (excluding ELCS)
     ("${RHEL_CURRENT}", "(?<distro_ver>8|9|10)"),
     // https://endoflife.date/opensuse
-    ("${OPENSUSE_CURRENT}", "(?<distro_ver>15.6|16.0)"),
+    ("${OPENSUSE_CURRENT}", r"(?<distro_ver>16\.0|16\.1)"),
     // https://endoflife.date/sles
     ("${SLES_CURRENT}", "(?<distro_ver>15|16)"),
 ];
@@ -120,6 +117,17 @@ mod tests {
     fn test_expanded_regex() {
         let regex = ExpandedRegex::from_str("^/deb/dists/${DEBIAN_CURRENT}").unwrap();
         assert!(regex.is_match("/deb/dists/bookworm/Release"));
-        assert!(!regex.is_match("/deb/dists/wheezy/Release"));
+        assert!(regex.is_match("/deb/dists/trixie/Release"));
+        assert!(!regex.is_match("/deb/dists/bullseye/Release"));
+
+        let regex = ExpandedRegex::from_str("^/ubuntu/dists/${UBUNTU_NONLTS}/").unwrap();
+        assert!(regex.is_match("/ubuntu/dists/stonking/Release"));
+        assert!(!regex.is_match("/ubuntu/dists/questing/Release"));
+
+        let regex = ExpandedRegex::from_str("^/leap/${OPENSUSE_CURRENT}/").unwrap();
+        assert!(regex.is_match("/leap/16.0/"));
+        assert!(regex.is_match("/leap/16.1/"));
+        assert!(!regex.is_match("/leap/15.6/"));
+        assert!(!regex.is_match("/leap/16x1/"));
     }
 }
